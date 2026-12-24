@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab — invoices that settle on Solana, with an assistant that can work them</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#12161f; --line:#1e2534; --ink:#e9edf5; --dim:#8b97ad;
+    --accent:#6ee7b7; --accent2:#3b82f6; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{border-bottom:1px solid var(--line);padding:18px 24px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  header .tag{color:var(--dim);font-size:14px}
+  main{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;padding:22px 24px 60px;max-width:1180px;margin:0 auto}
+  @media (max-width:880px){main{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 14px}
+  label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
+  input,select,textarea{width:100%;background:#0d1119;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 12px;font:inherit}
+  input:focus,select:focus,textarea:focus{outline:1px solid var(--accent2)}
+  .row{display:flex;gap:12px}
+  .row>*{flex:1}
+  button{background:var(--accent);color:#06281c;border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;font-size:15px}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+  .muted{color:var(--dim);font-size:13px}
+  .invoice{border:1px solid var(--line);border-radius:11px;padding:14px;margin-top:14px;background:#0e131c}
+  .invoice h3{margin:0 0 4px;font-size:16px}
+  .badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .badge.paid{color:#052e22;background:var(--accent);border-color:var(--accent)}
+  .badge.unpaid{color:var(--warn);border-color:#4a3a12;background:#231a08}
+  .badge.void{color:var(--dim);text-decoration:line-through}
+  .linkbox{display:flex;gap:8px;margin-top:10px}
+  .linkbox input{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+  .empty{color:var(--dim);font-size:14px;margin-top:8px}
+  .err{color:var(--bad);font-size:13.5px;margin-top:8px}
+  .ok{color:var(--accent);font-size:13.5px;margin-top:8px}
+  footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--dim);font-size:13px}
+  a{color:var(--accent2)}
+  .pill{font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .facts{max-width:1180px;margin:0 auto;padding:0 24px}
+  .facts p{color:var(--dim);font-size:13px;margin:6px 0}
+
+  /* Assistant layout, from the agentify-website skill's assistant.css, in Tab's palette.
+     The runtime reads the --ns-* variables for its chat, settings and agent panels. */
+  .assistant{margin-top:8px}
+  #agent-app{
+    --ns-font:system-ui,sans-serif;
+    --ns-bg:#0f141d; --ns-fg:#e9edf5; --ns-primary:#0f766e; --ns-accent:#0f766e;
+    --ns-border:#2a3346; --ns-panelbg:#12161f; --ns-msgbg:#1a2130; --ns-muted:#9aa7bd;
+  }
+  .assistant-panels{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;margin-top:16px}
+  #agent-app.ns-composed-app [data-ns-slot="chat"]{height:720px}
+  #agent-app .ns-chat{background:var(--ns-bg)}
+  #agent-app input[type="checkbox"],#agent-app input[type="radio"]{width:auto}
+  #agent-app .ns-header{flex-wrap:wrap}
+  #agent-app .ns-settings-body label{margin:4px 0;font-weight:400}
+  #agent-app .ns-w-label{font-family:inherit}
+  #agent-app .ns-widget label{margin:0}
+  #agent-app .ns-w-radio label,#agent-app .ns-w-multi label,#agent-app .ns-w-toggle{font-weight:400}
+  #agent-app .ns-w-toggle{font-size:13px}
+  #agent-app button{margin:0}
+  #agent-app .ns-w-choice{color:var(--ns-fg)}
+  /* The runtime paints the agent cards white and inherits the page's text colour. */
+  #agent-app .ns-anode{background:#1a2130;color:var(--ns-fg)}
+  #agent-app .ns-anode:hover{border-color:var(--ns-accent)}
+  #agent-app .ns-anode .ns-arole,#agent-app .ns-anode .ns-aaddr{color:var(--ns-muted)}
+  #agent-app .ns-devtoggle:not(.on):hover,#agent-app .ns-modal-close:hover{background:transparent}
+  #agent-app .ns-w-choice:disabled:hover{background:#fafbfc}
+  #agent-app .ns-consent{background:#3a2f10;color:#f5e9c8}
+  #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status{display:none}
+  #agent-app .ns-msg{overflow-wrap:break-word}
+  #agent-app .ns-consent-actions{flex-wrap:wrap}
+  #agent-app .ns-consent-actions button{white-space:nowrap}
+  body > dialog h2{margin:0 0 12px;font:700 1.25em system-ui,sans-serif}
+  body > dialog button{margin-right:8px}
+  .assistant-review{max-width:640px;width:85%;max-height:85vh;overflow:auto;border:1px solid #888;border-radius:12px;padding:24px;font:16px system-ui,sans-serif;background:#12161f;color:#e9edf5}
+  .assistant-review dl{display:grid;grid-template-columns:fit-content(40%) 1fr;gap:4px 16px;margin:12px 0}
+  .assistant-review dt{font-weight:600}
+  .assistant-review dd{margin:0;overflow-wrap:anywhere}
+  .assistant-review details{margin:12px 0}
+  .assistant-review pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  .assistant-review .assistant-decline{background:transparent;color:inherit;border:1px solid currentColor}
+  @media (max-width:760px){
+    .assistant-panels{grid-template-columns:1fr}
+    .assistant-review dl{grid-template-columns:1fr;gap:0}
+    .assistant-review dd{margin-bottom:8px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tab</h1>
+  <span class="tag">invoices that settle on Solana</span>
+  <span class="pill" id="netpill">mainnet</span>
+</header>
+
+<main>
+  <section>
+    <h2>1 · Your business</h2>
+    <label for="owner">Payout wallet (SOL address)</label>
+    <input id="owner" placeholder="e.g. 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" autocomplete="off" spellcheck="false">
+    <div class="muted" id="ownerinfo" style="margin-top:8px">Paste the wallet you want to be paid into. Tab never asks for a key.</div>
+
+    <h2 style="margin-top:24px">2 · New invoice</h2>
+    <div class="row">
+      <div>
+        <label for="client">Client</label>
+        <input id="client" placeholder="Agency name">
+      </div>
+      <div>
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" min="0" step="any" placeholder="0.5">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="cur">Currency</label>
+        <select id="cur">
+          <option value="SOL">SOL</option>
+          <option value="USDC">USDC</option>
+        </select>
+      </div>
+      <div>
+        <label for="ref">Reference</label>
+        <input id="ref" placeholder="INV-001 (leave empty to auto-number)">
+      </div>
+    </div>
+    <label for="note">What it is for</label>
+    <textarea id="note" rows="2" placeholder="Landing page build, week 1"></textarea>
+    <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+      <button id="create">Create invoice link</button>
+      <span class="muted" id="createstat"></span>
+    </div>
+    <div id="out"></div>
+  </section>
+
+  <section>
+    <h2>3 · Watch for payment</h2>
+    <p class="muted" style="margin-top:0">Tab reads the chain through the public Solana RPC and looks for a transfer to your wallet carrying the invoice reference in its memo. Nothing is signed here.</p>
+    <button id="check" class="ghost">Check the chain now</button>
+    <div id="checkout"></div>
+    <div id="invoices"></div>
+  </section>
+</main>
+
+<div class="facts">
+  <p id="fact-what">Tab turns a client's invoice into a Solana Pay transfer link: the payer scans or opens it in any Solana wallet, and the money moves from their wallet to yours.</p>
+  <p id="fact-keys">Tab holds no keys and moves no funds. It builds the link and reads public chain data; the payment is signed in the client's own wallet.</p>
+  <p id="fact-check">The payment check looks at the last 25 transactions of the payout wallet for a transfer whose memo reads "Tab " and the invoice reference, and marks that invoice paid. A wallet with more than 25 newer transactions can hide an older payment.</p>
+  <p id="fact-sample">The three invoices on this page at first load are sample data, made up to show how the page works. Their clients do not exist and none of them has been paid.</p>
+</div>
+
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading" style="max-width:1180px;margin:8px auto 40px">
+  <h2 id="assistant-heading">Ask Tab</h2>
+  <p class="muted" style="margin-top:0">The assistant reads your invoices, creates new ones, voids one, and checks the chain for payment. It calls this page's own functions, so it cannot do anything the page cannot.</p>
+  <p class="assistant-note muted">Your messages and the page data the assistant reads go to the LLM provider you choose in the settings below. Anything that cannot be undone is confirmed by you first.</p>
+  <p id="assistant-status" role="status" class="muted">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+<footer>
+  Tab is a working tool: it builds <a href="https://docs.solanapay.com/" target="_blank" rel="noopener">Solana Pay</a> transfer links and verifies them against live mainnet data. Payments are made from the client's own wallet; Tab holds no keys and moves no funds. The assistant on this page is a demonstration build: it runs in your browser on your own model key, and the three invoices that load with the page are synthetic sample data.
+</footer>
+
+<script type="module" src="script.js"></script>
+<script type="module" src="site.js"></script>
+</body>
+</html>

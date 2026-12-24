@@ -1,0 +1,78 @@
+{
+  "brand": "Tab Assistant",
+  "networks": [
+    {
+      "name": "tab_invoices",
+      "front_man": "tab_invoice_assistant",
+      "hocon": "./tab_invoices.network.json",
+      "description": "Ask about your invoices, create one with its Solana Pay link, check the chain for payment, or void an unpaid invoice.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which invoices are still waiting for payment, and what do they add up to in SOL?",
+        "Create an invoice for Harbor Lane Coffee for 1.2 SOL, reference INV-1050, for a logo refresh.",
+        "Has INV-1041 been paid? Check the chain now.",
+        "Email the invoice link to my client for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Page-local actions only. This site calls no partner sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tab_invoices",
+    "front_man": "tab_invoice_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "tab_invoices",
+        "front_man": "tab_invoice_assistant",
+        "aliases": [
+          "tab_invoices",
+          "tab_invoice_assistant"
+        ],
+        "url": "tab_invoices"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_invoice_state",
+      "create_invoice",
+      "check_payments",
+      "void_invoice"
+    ]
+  }
+}
