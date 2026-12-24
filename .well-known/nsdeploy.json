@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tab_invoices",
+      "front_man": "tab_invoice_assistant",
+      "aliases": [
+        "tab_invoices",
+        "tab_invoice_assistant"
+      ],
+      "url": "tab_invoices"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
