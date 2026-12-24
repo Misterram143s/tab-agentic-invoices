@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "tab_invoices"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
